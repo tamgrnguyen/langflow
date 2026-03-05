@@ -320,7 +320,7 @@
                 },
                 {
                   "name": "pydantic",
-                  "version": "2.12.5"
+                  "version": "2.11.10"
                 },
                 {
                   "name": "lfx",
@@ -489,7 +489,7 @@
                 },
                 {
                   "name": "pydantic",
-                  "version": "2.12.5"
+                  "version": "2.11.10"
                 },
                 {
                   "name": "lfx",
@@ -630,7 +630,7 @@
                 },
                 {
                   "name": "pydantic",
-                  "version": "2.12.5"
+                  "version": "2.11.10"
                 },
                 {
                   "name": "lfx",
@@ -799,7 +799,7 @@
                 },
                 {
                   "name": "pydantic",
-                  "version": "2.12.5"
+                  "version": "2.11.10"
                 },
                 {
                   "name": "lfx",
@@ -940,7 +940,7 @@
                 },
                 {
                   "name": "pydantic",
-                  "version": "2.12.5"
+                  "version": "2.11.10"
                 },
                 {
                   "name": "lfx",
@@ -1110,7 +1110,7 @@
                 },
                 {
                   "name": "pydantic",
-                  "version": "2.12.5"
+                  "version": "2.11.10"
                 },
                 {
                   "name": "lfx",
@@ -1281,7 +1281,7 @@
                 },
                 {
                   "name": "pydantic",
-                  "version": "2.12.5"
+                  "version": "2.11.10"
                 },
                 {
                   "name": "lfx",
@@ -1474,7 +1474,7 @@
                 },
                 {
                   "name": "pydantic",
-                  "version": "2.12.5"
+                  "version": "2.11.10"
                 },
                 {
                   "name": "lfx",
@@ -2046,7 +2046,7 @@
                 },
                 {
                   "name": "pydantic",
-                  "version": "2.12.5"
+                  "version": "2.11.10"
                 },
                 {
                   "name": "typing_extensions",
@@ -4517,7 +4517,7 @@
                 },
                 {
                   "name": "pydantic",
-                  "version": "2.12.5"
+                  "version": "2.11.10"
                 },
                 {
                   "name": "lfx",
@@ -4867,7 +4867,7 @@
                 },
                 {
                   "name": "pydantic",
-                  "version": "2.12.5"
+                  "version": "2.11.10"
                 },
                 {
                   "name": "lfx",
@@ -11147,7 +11147,7 @@
                 },
                 {
                   "name": "pydantic",
-                  "version": "2.12.5"
+                  "version": "2.11.10"
                 },
                 {
                   "name": "lfx",
@@ -11591,7 +11591,7 @@
                 },
                 {
                   "name": "pydantic",
-                  "version": "2.12.5"
+                  "version": "2.11.10"
                 },
                 {
                   "name": "typing_extensions",
@@ -59694,7 +59694,7 @@
                 },
                 {
                   "name": "pydantic",
-                  "version": "2.12.5"
+                  "version": "2.11.10"
                 },
                 {
                   "name": "lfx",
@@ -61552,7 +61552,7 @@
                 },
                 {
                   "name": "pydantic",
-                  "version": "2.12.5"
+                  "version": "2.11.10"
                 },
                 {
                   "name": "lfx",
@@ -63634,7 +63634,7 @@
                 },
                 {
                   "name": "pydantic",
-                  "version": "2.12.5"
+                  "version": "2.11.10"
                 },
                 {
                   "name": "typing_extensions",
@@ -64712,7 +64712,7 @@
                 },
                 {
                   "name": "pydantic",
-                  "version": "2.12.5"
+                  "version": "2.11.10"
                 },
                 {
                   "name": "lfx",
@@ -68009,7 +68009,7 @@
                 },
                 {
                   "name": "pydantic",
-                  "version": "2.12.5"
+                  "version": "2.11.10"
                 },
                 {
                   "name": "googleapiclient",
@@ -69079,7 +69079,7 @@
                 },
                 {
                   "name": "pydantic",
-                  "version": "2.12.5"
+                  "version": "2.11.10"
                 },
                 {
                   "name": "lfx",
@@ -72368,7 +72368,7 @@
                 },
                 {
                   "name": "pydantic",
-                  "version": "2.12.5"
+                  "version": "2.11.10"
                 },
                 {
                   "name": "lfx",
@@ -73410,7 +73410,7 @@
                 },
                 {
                   "name": "pydantic",
-                  "version": "2.12.5"
+                  "version": "2.11.10"
                 },
                 {
                   "name": "lfx",
@@ -74239,7 +74239,7 @@
               "dependencies": [
                 {
                   "name": "pydantic",
-                  "version": "2.12.5"
+                  "version": "2.11.10"
                 },
                 {
                   "name": "lfx",
@@ -74595,7 +74595,7 @@
                 },
                 {
                   "name": "pydantic",
-                  "version": "2.12.5"
+                  "version": "2.11.10"
                 },
                 {
                   "name": "lfx",
@@ -74778,7 +74778,7 @@
                 },
                 {
                   "name": "pydantic",
-                  "version": "2.12.5"
+                  "version": "2.11.10"
                 },
                 {
                   "name": "lfx",
@@ -74944,7 +74944,7 @@
                 },
                 {
                   "name": "pydantic",
-                  "version": "2.12.5"
+                  "version": "2.11.10"
                 },
                 {
                   "name": "tenacity",
@@ -75603,7 +75603,7 @@
                 },
                 {
                   "name": "pydantic",
-                  "version": "2.12.5"
+                  "version": "2.11.10"
                 },
                 {
                   "name": "lfx",
@@ -76137,7 +76137,7 @@
                 },
                 {
                   "name": "pydantic",
-                  "version": "2.12.5"
+                  "version": "2.11.10"
                 },
                 {
                   "name": "lfx",
@@ -85999,7 +85999,7 @@
                 },
                 {
                   "name": "pydantic",
-                  "version": "2.12.5"
+                  "version": "2.11.10"
                 },
                 {
                   "name": "lfx",
@@ -87708,7 +87708,7 @@
               "dependencies": [
                 {
                   "name": "pydantic",
-                  "version": "2.12.5"
+                  "version": "2.11.10"
                 },
                 {
                   "name": "trustcall",
@@ -89599,7 +89599,7 @@
                 },
                 {
                   "name": "pydantic",
-                  "version": "2.12.5"
+                  "version": "2.11.10"
                 },
                 {
                   "name": "lfx",
@@ -89829,7 +89829,7 @@
                 },
                 {
                   "name": "pydantic",
-                  "version": "2.12.5"
+                  "version": "2.11.10"
                 },
                 {
                   "name": "lfx",
@@ -90251,7 +90251,7 @@
               "dependencies": [
                 {
                   "name": "pydantic",
-                  "version": "2.12.5"
+                  "version": "2.11.10"
                 },
                 {
                   "name": "lfx",
@@ -92956,7 +92956,7 @@
                 },
                 {
                   "name": "pydantic",
-                  "version": "2.12.5"
+                  "version": "2.11.10"
                 },
                 {
                   "name": "lfx",
@@ -93233,7 +93233,7 @@
                 },
                 {
                   "name": "pydantic",
-                  "version": "2.12.5"
+                  "version": "2.11.10"
                 },
                 {
                   "name": "typing_extensions",
@@ -97017,7 +97017,7 @@
                 },
                 {
                   "name": "pydantic",
-                  "version": "2.12.5"
+                  "version": "2.11.10"
                 },
                 {
                   "name": "lfx",
@@ -97452,7 +97452,7 @@
                 },
                 {
                   "name": "pydantic",
-                  "version": "2.12.5"
+                  "version": "2.11.10"
                 },
                 {
                   "name": "lfx",
@@ -97777,7 +97777,7 @@
                 },
                 {
                   "name": "pydantic",
-                  "version": "2.12.5"
+                  "version": "2.11.10"
                 },
                 {
                   "name": "lfx",
@@ -104787,7 +104787,7 @@
                 },
                 {
                   "name": "pydantic",
-                  "version": "2.12.5"
+                  "version": "2.11.10"
                 },
                 {
                   "name": "lfx",
@@ -105748,7 +105748,7 @@
                 },
                 {
                   "name": "pydantic",
-                  "version": "2.12.5"
+                  "version": "2.11.10"
                 },
                 {
                   "name": "lfx",
@@ -106819,7 +106819,7 @@
                 },
                 {
                   "name": "pydantic",
-                  "version": "2.12.5"
+                  "version": "2.11.10"
                 },
                 {
                   "name": "lfx",
@@ -107139,7 +107139,7 @@
                 },
                 {
                   "name": "pydantic",
-                  "version": "2.12.5"
+                  "version": "2.11.10"
                 },
                 {
                   "name": "lfx",
@@ -107362,7 +107362,7 @@
                 },
                 {
                   "name": "pydantic",
-                  "version": "2.12.5"
+                  "version": "2.11.10"
                 },
                 {
                   "name": "typing_extensions",
@@ -107660,7 +107660,7 @@
                 },
                 {
                   "name": "pydantic",
-                  "version": "2.12.5"
+                  "version": "2.11.10"
                 },
                 {
                   "name": "lfx",
@@ -107830,7 +107830,7 @@
                 },
                 {
                   "name": "pydantic",
-                  "version": "2.12.5"
+                  "version": "2.11.10"
                 },
                 {
                   "name": "lfx",
@@ -108013,7 +108013,7 @@
                 },
                 {
                   "name": "pydantic",
-                  "version": "2.12.5"
+                  "version": "2.11.10"
                 },
                 {
                   "name": "lfx",
@@ -108256,7 +108256,7 @@
                 },
                 {
                   "name": "pydantic",
-                  "version": "2.12.5"
+                  "version": "2.11.10"
                 },
                 {
                   "name": "lfx",
@@ -108482,7 +108482,7 @@
                 },
                 {
                   "name": "pydantic",
-                  "version": "2.12.5"
+                  "version": "2.11.10"
                 },
                 {
                   "name": "lfx",
@@ -108880,7 +108880,7 @@
                 },
                 {
                   "name": "pydantic",
-                  "version": "2.12.5"
+                  "version": "2.11.10"
                 },
                 {
                   "name": "lfx",
@@ -109225,7 +109225,7 @@
                 },
                 {
                   "name": "pydantic",
-                  "version": "2.12.5"
+                  "version": "2.11.10"
                 },
                 {
                   "name": "lfx",
@@ -113931,7 +113931,7 @@
                 },
                 {
                   "name": "pydantic",
-                  "version": "2.12.5"
+                  "version": "2.11.10"
                 },
                 {
                   "name": "lfx",
@@ -114583,7 +114583,7 @@
               "dependencies": [
                 {
                   "name": "weaviate",
-                  "version": "4.20.1"
+                  "version": "4.18.3"
                 },
                 {
                   "name": "langchain_community",
@@ -115351,7 +115351,7 @@
                 },
                 {
                   "name": "pydantic",
-                  "version": "2.12.5"
+                  "version": "2.11.10"
                 },
                 {
                   "name": "typing_extensions",
@@ -115731,7 +115731,7 @@
                 },
                 {
                   "name": "pydantic",
-                  "version": "2.12.5"
+                  "version": "2.11.10"
                 },
                 {
                   "name": "lfx",
@@ -117453,6 +117453,6 @@
     "num_components": 357,
     "num_modules": 96
   },
-  "sha256": "cb35921fbbffba949da70195ac0bdc61a4e2a8a93f5a8894616e49c5ef8148a9",
+  "sha256": "ec9bf24ef5b3af3061b980e0c0bdfe187bbf2dbd1ab4f7e1111606db38188330",
   "version": "0.3.0"
 }
