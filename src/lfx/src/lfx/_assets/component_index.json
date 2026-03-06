@@ -276,6 +276,866 @@
       }
     ],
     [
+      "HyperAI_Agents",
+      {
+        "HyperBotAgent": {
+          "base_classes": [
+            "Message"
+          ],
+          "beta": false,
+          "conditional_paths": [],
+          "custom_fields": {},
+          "description": "HyperBot is your companion to help you answer every question with the enterprise knowledge.",
+          "display_name": "HyperBot",
+          "documentation": "https://docs.langflow.org/components-custom-components",
+          "edited": false,
+          "field_order": [
+            "question",
+            "bearer_token"
+          ],
+          "frozen": false,
+          "icon": "bot",
+          "legacy": false,
+          "metadata": {
+            "code_hash": "a0259e744288",
+            "dependencies": {
+              "dependencies": [
+                {
+                  "name": "httpx",
+                  "version": "0.28.1"
+                },
+                {
+                  "name": "langflow",
+                  "version": null
+                },
+                {
+                  "name": "lfx",
+                  "version": null
+                }
+              ],
+              "total_dependencies": 3
+            },
+            "module": "lfx.components.HyperAI_Agents.hyperbot_agent.HyperBotAgentComponent"
+          },
+          "minimized": false,
+          "output_types": [],
+          "outputs": [
+            {
+              "allows_loop": false,
+              "cache": true,
+              "display_name": "Answer",
+              "group_outputs": false,
+              "method": "ask_hyperbot_agent",
+              "name": "answer",
+              "selected": "Message",
+              "tool_mode": true,
+              "types": [
+                "Message"
+              ],
+              "value": "__UNDEFINED__"
+            }
+          ],
+          "pinned": false,
+          "template": {
+            "_type": "Component",
+            "bearer_token": {
+              "_input_type": "SecretStrInput",
+              "advanced": false,
+              "display_name": "Bearer Token",
+              "dynamic": false,
+              "info": "Bearer token for HyperAI API authentication.",
+              "input_types": [],
+              "load_from_db": true,
+              "name": "bearer_token",
+              "override_skip": false,
+              "password": true,
+              "placeholder": "",
+              "required": true,
+              "show": true,
+              "title_case": false,
+              "track_in_telemetry": false,
+              "type": "str",
+              "value": ""
+            },
+            "code": {
+              "advanced": true,
+              "dynamic": true,
+              "fileTypes": [],
+              "file_path": "",
+              "info": "",
+              "list": false,
+              "load_from_db": false,
+              "multiline": true,
+              "name": "code",
+              "password": false,
+              "placeholder": "",
+              "required": true,
+              "show": true,
+              "title_case": false,
+              "type": "code",
+              "value": "import httpx\nfrom langflow.services.database.models.user.crud import get_user_by_id\n\nfrom lfx.custom.custom_component.component import Component\nfrom lfx.io import IntInput, MessageTextInput, Output, SecretStrInput\nfrom lfx.schema.message import Message\nfrom lfx.services.deps import session_scope\n\n\nclass HyperBotAgentComponent(Component):\n    display_name = \"HyperBot\"\n    description = \"HyperBot is your companion to help you answer every question with the enterprise knowledge.\"\n    documentation: str = \"https://docs.langflow.org/components-custom-components\"\n    icon = \"bot\"\n    name = \"HyperBotAgent\"\n\n    inputs = [\n        MessageTextInput(\n            name=\"question\",\n            display_name=\"Question\",\n            info=\"The question to ask the HyperBot agent.\",\n            tool_mode=True,\n        ),\n        SecretStrInput(\n            name=\"bearer_token\",\n            display_name=\"Bearer Token\",\n            info=\"Bearer token for HyperAI API authentication.\",\n            required=True,\n        ),\n    ]\n    \n    conversation_id: int = 21991\n    assistant_id: int = 106\n\n    outputs = [\n        Output(display_name=\"Answer\", name=\"answer\", method=\"ask_hyperbot_agent\"),\n    ]\n\n    async def ask_hyperbot_agent(self) -> Message:\n        \"\"\"Ask a question to the HyperBot Agent and return the answer.\"\"\"\n        # Set initial status to show processing has started\n        self.status = \"Processing your question...\"\n        \n        # Validate input\n        if not self.question or not self.question.strip():\n            error_message = \"Question cannot be empty\"\n            self.status = error_message\n            return Message(text=error_message)\n\n        # Get user email from database\n        user_email = None\n        try:\n            if self.user_id:\n                async with session_scope() as db:\n                    current_user = await get_user_by_id(db, self.user_id)\n                    if current_user and current_user.email:\n                        user_email = current_user.email\n        except Exception as e:\n            self.log(f\"Warning: Could not retrieve user email: {e!s}\")\n\n        # Use a default email if user email is not available\n        if not user_email:\n            user_email = \"tam.nguyen@datatyk.com\"  # Fallback email\n\n        try:\n            # Get or fetch assistant ID\n            assistantId = self.assistant_id\n            \n            # If assistant_id is not provided or is 0, fetch the first available assistant\n            if assistantId is None or assistantId == 0:\n                self.status = \"Fetching assistant information...\"\n                self.log(\"No assistant ID provided. Fetching available assistants...\")\n                fetch_assistants_url = \"https://aiadmin.hyperai.com.vn/api/v1/assistants\"\n                fetch_headers = {\n                    \"Authorization\": f\"Bearer {self.bearer_token}\",\n                }\n                \n                async with httpx.AsyncClient(timeout=30.0) as client:\n                    fetch_response = await client.get(fetch_assistants_url, headers=fetch_headers)\n                    fetch_response.raise_for_status()\n                    \n                    # Parse the response to get assistant ID\n                    fetch_data = fetch_response.json()\n                    \n                    if fetch_data.get(\"success\") and \"data\" in fetch_data:\n                        assistants = fetch_data[\"data\"]\n                        \n                        if assistants and len(assistants) > 0:\n                            first_assistant = assistants[0]\n                            \n                            # Extract the assistant ID from the first assistant object\n                            if isinstance(first_assistant, dict) and \"id\" in first_assistant:\n                                assistantId = first_assistant[\"id\"]\n                                assistant_name = first_assistant.get(\"name\", \"Unknown\")\n                                self.log(f\"Successfully fetched assistant ID: {assistantId} (Name: {assistant_name})\")\n                            else:\n                                error_message = \"Failed to retrieve assistant ID from API response\"\n                                self.status = error_message\n                                return Message(text=f\"Error: {error_message}\")\n                        else:\n                            error_message = \"No assistants available in the API response\"\n                            self.status = error_message\n                            return Message(text=f\"Error: {error_message}\")\n                    else:\n                        error_message = \"Invalid response format from assistants API\"\n                        self.status = error_message\n                        return Message(text=f\"Error: {error_message}\")\n            \n            # Get or create conversation ID\n            conversationId = self.conversation_id\n            \n            # If conversation_id is not provided or is 0, create a new conversation\n            if conversationId is None or conversationId == 0:\n                self.status = \"Creating new conversation...\"\n                self.log(\"No conversation ID provided. Creating a new conversation...\")\n                create_conversation_url = \"https://aiadmin.hyperai.com.vn/api/v1/conversations\"\n                create_headers = {\n                    \"Authorization\": f\"Bearer {self.bearer_token}\",\n                    \"Content-Type\": \"application/json\",\n                }\n                create_body = {\n                    \"assistantId\": assistantId,\n                    \"channel\": \"website\",\n                    \"email\": user_email,\n                }\n                \n                async with httpx.AsyncClient(timeout=30.0) as client:\n                    create_response = await client.post(create_conversation_url, headers=create_headers, json=create_body)\n                    create_response.raise_for_status()\n                    \n                    # Parse the response to get conversation ID\n                    create_data = create_response.json()\n                    \n                    if create_data.get(\"success\") and \"data\" in create_data:\n                        data = create_data[\"data\"]\n                        \n                        # Check if data is a dict with an id field, or just an integer\n                        if isinstance(data, dict):\n                            conversationId = data.get(\"id\")\n                        elif isinstance(data, int):\n                            conversationId = data\n                        else:\n                            conversationId = None\n                        \n                        if conversationId:\n                            self.log(f\"Successfully created conversation with ID: {conversationId}\")\n                        else:\n                            error_message = \"Failed to retrieve conversation ID from API response\"\n                            self.status = error_message\n                            return Message(text=f\"Error: {error_message}\")\n                    else:\n                        error_message = \"Invalid response format from conversation creation API\"\n                        self.status = error_message\n                        return Message(text=f\"Error: {error_message}\")\n            \n            # Sending question to HyperBot...\n            self.status = \"Sending your question to HyperBot...\"\n            \n            # API configuration\n            url = f\"https://aiadmin.hyperai.com.vn/api/v1/conversations/{conversationId}/messages\"\n            headers = {\n                \"Authorization\": f\"Bearer {self.bearer_token}\",\n                \"Content-Type\": \"application/json\",\n            }\n            body = {\n                \"channel\": \"website\",\n                \"assistantId\": assistantId,\n                \"message\": self.question,\n                \"email\": user_email,\n                \"stream\": False,  # Changed to False for simpler response handling\n            }\n\n            # Make the API request\n            async with httpx.AsyncClient(timeout=30.0) as client:\n                response = await client.post(url, headers=headers, json=body)\n                response.raise_for_status()\n\n                # Parse the response\n                response_data = response.json()\n                \n                # Log the full response for debugging\n                self.log(f\"API Response: {response_data}\")\n\n                # Extract the content from the response\n                if response_data.get(\"success\") and \"data\" in response_data:\n                    content = response_data[\"data\"].get(\"content\", \"\")\n                    \n                    # Set status for UI feedback\n                    self.status = \"Response received successfully\"\n\n                    # Return just the content string\n                    return Message(text=content)\n                else:\n                    error_message = \"Invalid response format from HyperBot Agent API\"\n                    self.status = error_message\n                    return Message(text=f\"Error: {error_message}\")\n\n        except httpx.HTTPStatusError as e:\n            error_message = f\"HTTP error occurred: {e.response.status_code} - {e.response.text}\"\n            self.status = error_message\n            self.log(error_message)\n            return Message(text=error_message)\n        except httpx.TimeoutException as e:\n            error_message = f\"Request timeout: {e!s}\"\n            self.status = error_message\n            self.log(error_message)\n            return Message(text=error_message)\n        except httpx.RequestError as e:\n            error_message = f\"Request error occurred: {e!s}\"\n            self.status = error_message\n            self.log(error_message)\n            return Message(text=error_message)\n        except Exception as e:\n            error_message = f\"Error calling HyperBot Agent API: {e!s}\"\n            self.status = error_message\n            self.log(error_message)\n            return Message(text=error_message)\n"
+            },
+            "question": {
+              "_input_type": "MessageTextInput",
+              "advanced": false,
+              "display_name": "Question",
+              "dynamic": false,
+              "info": "The question to ask the HyperBot agent.",
+              "input_types": [
+                "Message"
+              ],
+              "list": false,
+              "list_add_label": "Add More",
+              "load_from_db": false,
+              "name": "question",
+              "override_skip": false,
+              "placeholder": "",
+              "required": false,
+              "show": true,
+              "title_case": false,
+              "tool_mode": true,
+              "trace_as_input": true,
+              "trace_as_metadata": true,
+              "track_in_telemetry": false,
+              "type": "str",
+              "value": ""
+            }
+          },
+          "tool_mode": false
+        },
+        "HyperHelpieAgent": {
+          "base_classes": [
+            "Message"
+          ],
+          "beta": false,
+          "conditional_paths": [],
+          "custom_fields": {},
+          "description": "HyperHelpie is your companion to help you answer every question related to IT Support.",
+          "display_name": "HyperHelpie",
+          "documentation": "https://docs.langflow.org/components-custom-components",
+          "edited": false,
+          "field_order": [
+            "question",
+            "bearer_token"
+          ],
+          "frozen": false,
+          "icon": "pc-case",
+          "legacy": false,
+          "metadata": {
+            "code_hash": "d89247af5bdf",
+            "dependencies": {
+              "dependencies": [
+                {
+                  "name": "httpx",
+                  "version": "0.28.1"
+                },
+                {
+                  "name": "langflow",
+                  "version": null
+                },
+                {
+                  "name": "lfx",
+                  "version": null
+                }
+              ],
+              "total_dependencies": 3
+            },
+            "module": "lfx.components.HyperAI_Agents.hyperhelpie_agent.HyperHelpieAgentComponent"
+          },
+          "minimized": false,
+          "output_types": [],
+          "outputs": [
+            {
+              "allows_loop": false,
+              "cache": true,
+              "display_name": "Answer",
+              "group_outputs": false,
+              "method": "ask_hyperhelpie_agent",
+              "name": "answer",
+              "selected": "Message",
+              "tool_mode": true,
+              "types": [
+                "Message"
+              ],
+              "value": "__UNDEFINED__"
+            }
+          ],
+          "pinned": false,
+          "template": {
+            "_type": "Component",
+            "bearer_token": {
+              "_input_type": "SecretStrInput",
+              "advanced": false,
+              "display_name": "Bearer Token",
+              "dynamic": false,
+              "info": "Bearer token for HyperAI API authentication.",
+              "input_types": [],
+              "load_from_db": true,
+              "name": "bearer_token",
+              "override_skip": false,
+              "password": true,
+              "placeholder": "",
+              "required": true,
+              "show": true,
+              "title_case": false,
+              "track_in_telemetry": false,
+              "type": "str",
+              "value": ""
+            },
+            "code": {
+              "advanced": true,
+              "dynamic": true,
+              "fileTypes": [],
+              "file_path": "",
+              "info": "",
+              "list": false,
+              "load_from_db": false,
+              "multiline": true,
+              "name": "code",
+              "password": false,
+              "placeholder": "",
+              "required": true,
+              "show": true,
+              "title_case": false,
+              "type": "code",
+              "value": "import httpx\nfrom langflow.services.database.models.user.crud import get_user_by_id\n\nfrom lfx.custom.custom_component.component import Component\nfrom lfx.io import IntInput, MessageTextInput, Output, SecretStrInput\nfrom lfx.schema.message import Message\nfrom lfx.services.deps import session_scope\n\n\nclass HyperHelpieAgentComponent(Component):\n    display_name = \"HyperHelpie\"\n    description = \"HyperHelpie is your companion to help you answer every question related to IT Support.\"\n    documentation: str = \"https://docs.langflow.org/components-custom-components\"\n    icon = \"pc-case\"\n    name = \"HyperHelpieAgent\"\n\n    inputs = [\n        MessageTextInput(\n            name=\"question\",\n            display_name=\"Question\",\n            info=\"The question to ask the HyperHelpie agent.\",\n            tool_mode=True,\n        ),\n        SecretStrInput(\n            name=\"bearer_token\",\n            display_name=\"Bearer Token\",\n            info=\"Bearer token for HyperAI API authentication.\",\n            required=True,\n        ),\n    ]\n    \n    conversation_id: int = 21997\n    assistant_id: int = 94\n\n    outputs = [\n        Output(display_name=\"Answer\", name=\"answer\", method=\"ask_hyperhelpie_agent\"),\n    ]\n\n    async def ask_hyperhelpie_agent(self) -> Message:\n        \"\"\"Ask a question to the HyperHelpie Agent and return the answer.\"\"\"\n        # Set initial status to show processing has started\n        self.status = \"Processing your question...\"\n        \n        # Validate input\n        if not self.question or not self.question.strip():\n            error_message = \"Question cannot be empty\"\n            self.status = error_message\n            return Message(text=error_message)\n\n        # Get user email from database\n        user_email = None\n        try:\n            if self.user_id:\n                async with session_scope() as db:\n                    current_user = await get_user_by_id(db, self.user_id)\n                    if current_user and current_user.email:\n                        user_email = current_user.email\n        except Exception as e:\n            self.log(f\"Warning: Could not retrieve user email: {e!s}\")\n\n        # Use a default email if user email is not available\n        if not user_email:\n            user_email = \"tam.nguyen@datatyk.com\"  # Fallback email\n\n        try:\n            # Get or fetch assistant ID\n            assistantId = self.assistant_id\n            \n            # If assistant_id is not provided or is 0, fetch the first available assistant\n            if assistantId is None or assistantId == 0:\n                self.status = \"Fetching assistant information...\"\n                self.log(\"No assistant ID provided. Fetching available assistants...\")\n                fetch_assistants_url = \"https://aiadmin.hyperai.com.vn/api/v1/assistants\"\n                fetch_headers = {\n                    \"Authorization\": f\"Bearer {self.bearer_token}\",\n                }\n                \n                async with httpx.AsyncClient(timeout=30.0) as client:\n                    fetch_response = await client.get(fetch_assistants_url, headers=fetch_headers)\n                    fetch_response.raise_for_status()\n                    \n                    # Parse the response to get assistant ID\n                    fetch_data = fetch_response.json()\n                    \n                    if fetch_data.get(\"success\") and \"data\" in fetch_data:\n                        assistants = fetch_data[\"data\"]\n                        \n                        if assistants and len(assistants) > 0:\n                            first_assistant = assistants[0]\n                            \n                            # Extract the assistant ID from the first assistant object\n                            if isinstance(first_assistant, dict) and \"id\" in first_assistant:\n                                assistantId = first_assistant[\"id\"]\n                                assistant_name = first_assistant.get(\"name\", \"Unknown\")\n                                self.log(f\"Successfully fetched assistant ID: {assistantId} (Name: {assistant_name})\")\n                            else:\n                                error_message = \"Failed to retrieve assistant ID from API response\"\n                                self.status = error_message\n                                return Message(text=f\"Error: {error_message}\")\n                        else:\n                            error_message = \"No assistants available in the API response\"\n                            self.status = error_message\n                            return Message(text=f\"Error: {error_message}\")\n                    else:\n                        error_message = \"Invalid response format from assistants API\"\n                        self.status = error_message\n                        return Message(text=f\"Error: {error_message}\")\n            \n            # Get or create conversation ID\n            conversationId = self.conversation_id\n            \n            # If conversation_id is not provided or is 0, create a new conversation\n            if conversationId is None or conversationId == 0:\n                self.status = \"Creating new conversation...\"\n                self.log(\"No conversation ID provided. Creating a new conversation...\")\n                create_conversation_url = \"https://aiadmin.hyperai.com.vn/api/v1/conversations\"\n                create_headers = {\n                    \"Authorization\": f\"Bearer {self.bearer_token}\",\n                    \"Content-Type\": \"application/json\",\n                }\n                create_body = {\n                    \"assistantId\": assistantId,\n                    \"channel\": \"website\",\n                    \"email\": user_email,\n                }\n                \n                async with httpx.AsyncClient(timeout=30.0) as client:\n                    create_response = await client.post(create_conversation_url, headers=create_headers, json=create_body)\n                    create_response.raise_for_status()\n                    \n                    # Parse the response to get conversation ID\n                    create_data = create_response.json()\n                    \n                    if create_data.get(\"success\") and \"data\" in create_data:\n                        data = create_data[\"data\"]\n                        \n                        # Check if data is a dict with an id field, or just an integer\n                        if isinstance(data, dict):\n                            conversationId = data.get(\"id\")\n                        elif isinstance(data, int):\n                            conversationId = data\n                        else:\n                            conversationId = None\n                        \n                        if conversationId:\n                            self.log(f\"Successfully created conversation with ID: {conversationId}\")\n                        else:\n                            error_message = \"Failed to retrieve conversation ID from API response\"\n                            self.status = error_message\n                            return Message(text=f\"Error: {error_message}\")\n                    else:\n                        error_message = \"Invalid response format from conversation creation API\"\n                        self.status = error_message\n                        return Message(text=f\"Error: {error_message}\")\n            \n            # Sending question to HyperHelpie...\n            self.status = \"Sending your question to HyperHelpie...\"\n            \n            # API configuration\n            url = f\"https://aiadmin.hyperai.com.vn/api/v1/conversations/{conversationId}/messages\"\n            headers = {\n                \"Authorization\": f\"Bearer {self.bearer_token}\",\n                \"Content-Type\": \"application/json\",\n            }\n            body = {\n                \"channel\": \"website\",\n                \"assistantId\": assistantId,\n                \"message\": self.question,\n                \"email\": user_email,\n                \"stream\": False,  # Changed to False for simpler response handling\n            }\n\n            # Make the API request\n            async with httpx.AsyncClient(timeout=30.0) as client:\n                response = await client.post(url, headers=headers, json=body)\n                response.raise_for_status()\n\n                # Parse the response\n                response_data = response.json()\n                \n                # Log the full response for debugging\n                self.log(f\"API Response: {response_data}\")\n\n                # Extract the content from the response\n                if response_data.get(\"success\") and \"data\" in response_data:\n                    content = response_data[\"data\"].get(\"content\", \"\")\n                    \n                    # Set status for UI feedback\n                    self.status = \"Response received successfully\"\n\n                    # Return just the content string\n                    return Message(text=content)\n                else:\n                    error_message = \"Invalid response format from HyperHelpie Agent API\"\n                    self.status = error_message\n                    return Message(text=f\"Error: {error_message}\")\n\n        except httpx.HTTPStatusError as e:\n            error_message = f\"HTTP error occurred: {e.response.status_code} - {e.response.text}\"\n            self.status = error_message\n            self.log(error_message)\n            return Message(text=error_message)\n        except httpx.TimeoutException as e:\n            error_message = f\"Request timeout: {e!s}\"\n            self.status = error_message\n            self.log(error_message)\n            return Message(text=error_message)\n        except httpx.RequestError as e:\n            error_message = f\"Request error occurred: {e!s}\"\n            self.status = error_message\n            self.log(error_message)\n            return Message(text=error_message)\n        except Exception as e:\n            error_message = f\"Error calling HyperHelpie Agent API: {e!s}\"\n            self.status = error_message\n            self.log(error_message)\n            return Message(text=error_message)\n"
+            },
+            "question": {
+              "_input_type": "MessageTextInput",
+              "advanced": false,
+              "display_name": "Question",
+              "dynamic": false,
+              "info": "The question to ask the HyperHelpie agent.",
+              "input_types": [
+                "Message"
+              ],
+              "list": false,
+              "list_add_label": "Add More",
+              "load_from_db": false,
+              "name": "question",
+              "override_skip": false,
+              "placeholder": "",
+              "required": false,
+              "show": true,
+              "title_case": false,
+              "tool_mode": true,
+              "trace_as_input": true,
+              "trace_as_metadata": true,
+              "track_in_telemetry": false,
+              "type": "str",
+              "value": ""
+            }
+          },
+          "tool_mode": false
+        },
+        "HyperLegalAgent": {
+          "base_classes": [
+            "Message"
+          ],
+          "beta": false,
+          "conditional_paths": [],
+          "custom_fields": {},
+          "description": "HyperLegal is your companion to help you answer every question related to Vietnamese Law.",
+          "display_name": "HyperLegal",
+          "documentation": "https://docs.langflow.org/components-custom-components",
+          "edited": false,
+          "field_order": [
+            "question",
+            "bearer_token"
+          ],
+          "frozen": false,
+          "icon": "scale",
+          "legacy": false,
+          "metadata": {
+            "code_hash": "b93f470bf500",
+            "dependencies": {
+              "dependencies": [
+                {
+                  "name": "httpx",
+                  "version": "0.28.1"
+                },
+                {
+                  "name": "langflow",
+                  "version": null
+                },
+                {
+                  "name": "lfx",
+                  "version": null
+                }
+              ],
+              "total_dependencies": 3
+            },
+            "module": "lfx.components.HyperAI_Agents.hyperlegal_agent.HyperLegalAgentComponent"
+          },
+          "minimized": false,
+          "output_types": [],
+          "outputs": [
+            {
+              "allows_loop": false,
+              "cache": true,
+              "display_name": "Answer",
+              "group_outputs": false,
+              "method": "ask_hyperlegal_agent",
+              "name": "answer",
+              "selected": "Message",
+              "tool_mode": true,
+              "types": [
+                "Message"
+              ],
+              "value": "__UNDEFINED__"
+            }
+          ],
+          "pinned": false,
+          "template": {
+            "_type": "Component",
+            "bearer_token": {
+              "_input_type": "SecretStrInput",
+              "advanced": false,
+              "display_name": "Bearer Token",
+              "dynamic": false,
+              "info": "Bearer token for HyperAI API authentication.",
+              "input_types": [],
+              "load_from_db": true,
+              "name": "bearer_token",
+              "override_skip": false,
+              "password": true,
+              "placeholder": "",
+              "required": true,
+              "show": true,
+              "title_case": false,
+              "track_in_telemetry": false,
+              "type": "str",
+              "value": ""
+            },
+            "code": {
+              "advanced": true,
+              "dynamic": true,
+              "fileTypes": [],
+              "file_path": "",
+              "info": "",
+              "list": false,
+              "load_from_db": false,
+              "multiline": true,
+              "name": "code",
+              "password": false,
+              "placeholder": "",
+              "required": true,
+              "show": true,
+              "title_case": false,
+              "type": "code",
+              "value": "import httpx\nfrom langflow.services.database.models.user.crud import get_user_by_id\n\nfrom lfx.custom.custom_component.component import Component\nfrom lfx.io import IntInput, MessageTextInput, Output, SecretStrInput\nfrom lfx.schema.message import Message\nfrom lfx.services.deps import session_scope\n\n\nclass HyperLegalAgentComponent(Component):\n    display_name = \"HyperLegal\"\n    description = \"HyperLegal is your companion to help you answer every question related to Vietnamese Law.\"\n    documentation: str = \"https://docs.langflow.org/components-custom-components\"\n    icon = \"scale\"\n    name = \"HyperLegalAgent\"\n\n    inputs = [\n        MessageTextInput(\n            name=\"question\",\n            display_name=\"Question\",\n            info=\"The question to ask the HyperLegal agent.\",\n            tool_mode=True,\n        ),\n        SecretStrInput(\n            name=\"bearer_token\",\n            display_name=\"Bearer Token\",\n            info=\"Bearer token for HyperAI API authentication.\",\n            required=True,\n        ),\n    ]\n    \n    conversation_id: int = 21996\n    assistant_id: int = 120\n\n    outputs = [\n        Output(display_name=\"Answer\", name=\"answer\", method=\"ask_hyperlegal_agent\"),\n    ]\n\n    async def ask_hyperlegal_agent(self) -> Message:\n        \"\"\"Ask a question to the HyperLegal Agent and return the answer.\"\"\"\n        # Set initial status to show processing has started\n        self.status = \"Processing your question...\"\n        \n        # Validate input\n        if not self.question or not self.question.strip():\n            error_message = \"Question cannot be empty\"\n            self.status = error_message\n            return Message(text=error_message)\n\n        # Get user email from database\n        user_email = None\n        try:\n            if self.user_id:\n                async with session_scope() as db:\n                    current_user = await get_user_by_id(db, self.user_id)\n                    if current_user and current_user.email:\n                        user_email = current_user.email\n        except Exception as e:\n            self.log(f\"Warning: Could not retrieve user email: {e!s}\")\n\n        # Use a default email if user email is not available\n        if not user_email:\n            user_email = \"tam.nguyen@datatyk.com\"  # Fallback email\n\n        try:\n            # Get or fetch assistant ID\n            assistantId = self.assistant_id\n            \n            # If assistant_id is not provided or is 0, fetch the first available assistant\n            if assistantId is None or assistantId == 0:\n                self.status = \"Fetching assistant information...\"\n                self.log(\"No assistant ID provided. Fetching available assistants...\")\n                fetch_assistants_url = \"https://aiadmin.hyperai.com.vn/api/v1/assistants\"\n                fetch_headers = {\n                    \"Authorization\": f\"Bearer {self.bearer_token}\",\n                }\n                \n                async with httpx.AsyncClient(timeout=30.0) as client:\n                    fetch_response = await client.get(fetch_assistants_url, headers=fetch_headers)\n                    fetch_response.raise_for_status()\n                    \n                    # Parse the response to get assistant ID\n                    fetch_data = fetch_response.json()\n                    \n                    if fetch_data.get(\"success\") and \"data\" in fetch_data:\n                        assistants = fetch_data[\"data\"]\n                        \n                        if assistants and len(assistants) > 0:\n                            first_assistant = assistants[0]\n                            \n                            # Extract the assistant ID from the first assistant object\n                            if isinstance(first_assistant, dict) and \"id\" in first_assistant:\n                                assistantId = first_assistant[\"id\"]\n                                assistant_name = first_assistant.get(\"name\", \"Unknown\")\n                                self.log(f\"Successfully fetched assistant ID: {assistantId} (Name: {assistant_name})\")\n                            else:\n                                error_message = \"Failed to retrieve assistant ID from API response\"\n                                self.status = error_message\n                                return Message(text=f\"Error: {error_message}\")\n                        else:\n                            error_message = \"No assistants available in the API response\"\n                            self.status = error_message\n                            return Message(text=f\"Error: {error_message}\")\n                    else:\n                        error_message = \"Invalid response format from assistants API\"\n                        self.status = error_message\n                        return Message(text=f\"Error: {error_message}\")\n            \n            # Get or create conversation ID\n            conversationId = self.conversation_id\n            \n            # If conversation_id is not provided or is 0, create a new conversation\n            if conversationId is None or conversationId == 0:\n                self.status = \"Creating new conversation...\"\n                self.log(\"No conversation ID provided. Creating a new conversation...\")\n                create_conversation_url = \"https://aiadmin.hyperai.com.vn/api/v1/conversations\"\n                create_headers = {\n                    \"Authorization\": f\"Bearer {self.bearer_token}\",\n                    \"Content-Type\": \"application/json\",\n                }\n                create_body = {\n                    \"assistantId\": assistantId,\n                    \"channel\": \"website\",\n                    \"email\": user_email,\n                }\n                \n                async with httpx.AsyncClient(timeout=30.0) as client:\n                    create_response = await client.post(create_conversation_url, headers=create_headers, json=create_body)\n                    create_response.raise_for_status()\n                    \n                    # Parse the response to get conversation ID\n                    create_data = create_response.json()\n                    \n                    if create_data.get(\"success\") and \"data\" in create_data:\n                        data = create_data[\"data\"]\n                        \n                        # Check if data is a dict with an id field, or just an integer\n                        if isinstance(data, dict):\n                            conversationId = data.get(\"id\")\n                        elif isinstance(data, int):\n                            conversationId = data\n                        else:\n                            conversationId = None\n                        \n                        if conversationId:\n                            self.log(f\"Successfully created conversation with ID: {conversationId}\")\n                        else:\n                            error_message = \"Failed to retrieve conversation ID from API response\"\n                            self.status = error_message\n                            return Message(text=f\"Error: {error_message}\")\n                    else:\n                        error_message = \"Invalid response format from conversation creation API\"\n                        self.status = error_message\n                        return Message(text=f\"Error: {error_message}\")\n            \n            # Sending question to HyperLegal...\n            self.status = \"Sending your question to HyperLegal...\"\n            \n            # API configuration\n            url = f\"https://aiadmin.hyperai.com.vn/api/v1/conversations/{conversationId}/messages\"\n            headers = {\n                \"Authorization\": f\"Bearer {self.bearer_token}\",\n                \"Content-Type\": \"application/json\",\n            }\n            body = {\n                \"channel\": \"website\",\n                \"assistantId\": assistantId,\n                \"message\": self.question,\n                \"email\": user_email,\n                \"stream\": False,  # Changed to False for simpler response handling\n            }\n\n            # Make the API request\n            async with httpx.AsyncClient(timeout=30.0) as client:\n                response = await client.post(url, headers=headers, json=body)\n                response.raise_for_status()\n\n                # Parse the response\n                response_data = response.json()\n                \n                # Log the full response for debugging\n                self.log(f\"API Response: {response_data}\")\n\n                # Extract the content from the response\n                if response_data.get(\"success\") and \"data\" in response_data:\n                    content = response_data[\"data\"].get(\"content\", \"\")\n                    \n                    # Set status for UI feedback\n                    self.status = \"Response received successfully\"\n\n                    # Return just the content string\n                    return Message(text=content)\n                else:\n                    error_message = \"Invalid response format from HyperLegal Agent API\"\n                    self.status = error_message\n                    return Message(text=f\"Error: {error_message}\")\n\n        except httpx.HTTPStatusError as e:\n            error_message = f\"HTTP error occurred: {e.response.status_code} - {e.response.text}\"\n            self.status = error_message\n            self.log(error_message)\n            return Message(text=error_message)\n        except httpx.TimeoutException as e:\n            error_message = f\"Request timeout: {e!s}\"\n            self.status = error_message\n            self.log(error_message)\n            return Message(text=error_message)\n        except httpx.RequestError as e:\n            error_message = f\"Request error occurred: {e!s}\"\n            self.status = error_message\n            self.log(error_message)\n            return Message(text=error_message)\n        except Exception as e:\n            error_message = f\"Error calling HyperLegal Agent API: {e!s}\"\n            self.status = error_message\n            self.log(error_message)\n            return Message(text=error_message)\n"
+            },
+            "question": {
+              "_input_type": "MessageTextInput",
+              "advanced": false,
+              "display_name": "Question",
+              "dynamic": false,
+              "info": "The question to ask the HyperLegal agent.",
+              "input_types": [
+                "Message"
+              ],
+              "list": false,
+              "list_add_label": "Add More",
+              "load_from_db": false,
+              "name": "question",
+              "override_skip": false,
+              "placeholder": "",
+              "required": false,
+              "show": true,
+              "title_case": false,
+              "tool_mode": true,
+              "trace_as_input": true,
+              "trace_as_metadata": true,
+              "track_in_telemetry": false,
+              "type": "str",
+              "value": ""
+            }
+          },
+          "tool_mode": false
+        },
+        "HyperSalesAgent": {
+          "base_classes": [
+            "Message"
+          ],
+          "beta": false,
+          "conditional_paths": [],
+          "custom_fields": {},
+          "description": "HyperSales is your companion to help you answer every question related to Sales.",
+          "display_name": "HyperSales",
+          "documentation": "https://docs.langflow.org/components-custom-components",
+          "edited": false,
+          "field_order": [
+            "question",
+            "bearer_token"
+          ],
+          "frozen": false,
+          "icon": "briefcase-business",
+          "legacy": false,
+          "metadata": {
+            "code_hash": "095c81dfa350",
+            "dependencies": {
+              "dependencies": [
+                {
+                  "name": "httpx",
+                  "version": "0.28.1"
+                },
+                {
+                  "name": "langflow",
+                  "version": null
+                },
+                {
+                  "name": "lfx",
+                  "version": null
+                }
+              ],
+              "total_dependencies": 3
+            },
+            "module": "lfx.components.HyperAI_Agents.hypersales_agent.HyperSalesAgentComponent"
+          },
+          "minimized": false,
+          "output_types": [],
+          "outputs": [
+            {
+              "allows_loop": false,
+              "cache": true,
+              "display_name": "Answer",
+              "group_outputs": false,
+              "method": "ask_hypersales_agent",
+              "name": "answer",
+              "selected": "Message",
+              "tool_mode": true,
+              "types": [
+                "Message"
+              ],
+              "value": "__UNDEFINED__"
+            }
+          ],
+          "pinned": false,
+          "template": {
+            "_type": "Component",
+            "bearer_token": {
+              "_input_type": "SecretStrInput",
+              "advanced": false,
+              "display_name": "Bearer Token",
+              "dynamic": false,
+              "info": "Bearer token for HyperAI API authentication.",
+              "input_types": [],
+              "load_from_db": true,
+              "name": "bearer_token",
+              "override_skip": false,
+              "password": true,
+              "placeholder": "",
+              "required": true,
+              "show": true,
+              "title_case": false,
+              "track_in_telemetry": false,
+              "type": "str",
+              "value": ""
+            },
+            "code": {
+              "advanced": true,
+              "dynamic": true,
+              "fileTypes": [],
+              "file_path": "",
+              "info": "",
+              "list": false,
+              "load_from_db": false,
+              "multiline": true,
+              "name": "code",
+              "password": false,
+              "placeholder": "",
+              "required": true,
+              "show": true,
+              "title_case": false,
+              "type": "code",
+              "value": "import httpx\nfrom langflow.services.database.models.user.crud import get_user_by_id\n\nfrom lfx.custom.custom_component.component import Component\nfrom lfx.io import IntInput, MessageTextInput, Output, SecretStrInput\nfrom lfx.schema.message import Message\nfrom lfx.services.deps import session_scope\n\n\nclass HyperSalesAgentComponent(Component):\n    display_name = \"HyperSales\"\n    description = \"HyperSales is your companion to help you answer every question related to Sales.\"\n    documentation: str = \"https://docs.langflow.org/components-custom-components\"\n    icon = \"briefcase-business\"\n    name = \"HyperSalesAgent\"\n\n    inputs = [\n        MessageTextInput(\n            name=\"question\",\n            display_name=\"Question\",\n            info=\"The question to ask the HyperSales agent.\",\n            tool_mode=True,\n        ),\n        SecretStrInput(\n            name=\"bearer_token\",\n            display_name=\"Bearer Token\",\n            info=\"Bearer token for HyperAI API authentication.\",\n            required=True,\n        ),\n    ]\n    \n    conversation_id: int = 21992\n    assistant_id: int = 123\n\n    outputs = [\n        Output(display_name=\"Answer\", name=\"answer\", method=\"ask_hypersales_agent\"),\n    ]\n\n    async def ask_hypersales_agent(self) -> Message:\n        \"\"\"Ask a question to the HyperSales Agent and return the answer.\"\"\"\n        # Set initial status to show processing has started\n        self.status = \"Processing your question...\"\n        \n        # Validate input\n        if not self.question or not self.question.strip():\n            error_message = \"Question cannot be empty\"\n            self.status = error_message\n            return Message(text=error_message)\n\n        # Get user email from database\n        user_email = None\n        try:\n            if self.user_id:\n                async with session_scope() as db:\n                    current_user = await get_user_by_id(db, self.user_id)\n                    if current_user and current_user.email:\n                        user_email = current_user.email\n        except Exception as e:\n            self.log(f\"Warning: Could not retrieve user email: {e!s}\")\n\n        # Use a default email if user email is not available\n        if not user_email:\n            user_email = \"tam.nguyen@datatyk.com\"  # Fallback email\n\n        try:\n            # Get or fetch assistant ID\n            assistantId = self.assistant_id\n            \n            # If assistant_id is not provided or is 0, fetch the first available assistant\n            if assistantId is None or assistantId == 0:\n                self.status = \"Fetching assistant information...\"\n                self.log(\"No assistant ID provided. Fetching available assistants...\")\n                fetch_assistants_url = \"https://aiadmin.hyperai.com.vn/api/v1/assistants\"\n                fetch_headers = {\n                    \"Authorization\": f\"Bearer {self.bearer_token}\",\n                }\n                \n                async with httpx.AsyncClient(timeout=30.0) as client:\n                    fetch_response = await client.get(fetch_assistants_url, headers=fetch_headers)\n                    fetch_response.raise_for_status()\n                    \n                    # Parse the response to get assistant ID\n                    fetch_data = fetch_response.json()\n                    \n                    if fetch_data.get(\"success\") and \"data\" in fetch_data:\n                        assistants = fetch_data[\"data\"]\n                        \n                        if assistants and len(assistants) > 0:\n                            first_assistant = assistants[0]\n                            \n                            # Extract the assistant ID from the first assistant object\n                            if isinstance(first_assistant, dict) and \"id\" in first_assistant:\n                                assistantId = first_assistant[\"id\"]\n                                assistant_name = first_assistant.get(\"name\", \"Unknown\")\n                                self.log(f\"Successfully fetched assistant ID: {assistantId} (Name: {assistant_name})\")\n                            else:\n                                error_message = \"Failed to retrieve assistant ID from API response\"\n                                self.status = error_message\n                                return Message(text=f\"Error: {error_message}\")\n                        else:\n                            error_message = \"No assistants available in the API response\"\n                            self.status = error_message\n                            return Message(text=f\"Error: {error_message}\")\n                    else:\n                        error_message = \"Invalid response format from assistants API\"\n                        self.status = error_message\n                        return Message(text=f\"Error: {error_message}\")\n            \n            # Get or create conversation ID\n            conversationId = self.conversation_id\n            \n            # If conversation_id is not provided or is 0, create a new conversation\n            if conversationId is None or conversationId == 0:\n                self.status = \"Creating new conversation...\"\n                self.log(\"No conversation ID provided. Creating a new conversation...\")\n                create_conversation_url = \"https://aiadmin.hyperai.com.vn/api/v1/conversations\"\n                create_headers = {\n                    \"Authorization\": f\"Bearer {self.bearer_token}\",\n                    \"Content-Type\": \"application/json\",\n                }\n                create_body = {\n                    \"assistantId\": assistantId,\n                    \"channel\": \"website\",\n                    \"email\": user_email,\n                }\n                \n                async with httpx.AsyncClient(timeout=30.0) as client:\n                    create_response = await client.post(create_conversation_url, headers=create_headers, json=create_body)\n                    create_response.raise_for_status()\n                    \n                    # Parse the response to get conversation ID\n                    create_data = create_response.json()\n                    \n                    if create_data.get(\"success\") and \"data\" in create_data:\n                        data = create_data[\"data\"]\n                        \n                        # Check if data is a dict with an id field, or just an integer\n                        if isinstance(data, dict):\n                            conversationId = data.get(\"id\")\n                        elif isinstance(data, int):\n                            conversationId = data\n                        else:\n                            conversationId = None\n                        \n                        if conversationId:\n                            self.log(f\"Successfully created conversation with ID: {conversationId}\")\n                        else:\n                            error_message = \"Failed to retrieve conversation ID from API response\"\n                            self.status = error_message\n                            return Message(text=f\"Error: {error_message}\")\n                    else:\n                        error_message = \"Invalid response format from conversation creation API\"\n                        self.status = error_message\n                        return Message(text=f\"Error: {error_message}\")\n            \n            # Sending question to HyperSales...\n            self.status = \"Sending your question to HyperSales...\"\n            \n            # API configuration\n            url = f\"https://aiadmin.hyperai.com.vn/api/v1/conversations/{conversationId}/messages\"\n            headers = {\n                \"Authorization\": f\"Bearer {self.bearer_token}\",\n                \"Content-Type\": \"application/json\",\n            }\n            body = {\n                \"channel\": \"website\",\n                \"assistantId\": assistantId,\n                \"message\": self.question,\n                \"email\": user_email,\n                \"stream\": False,  # Changed to False for simpler response handling\n            }\n\n            # Make the API request\n            async with httpx.AsyncClient(timeout=30.0) as client:\n                response = await client.post(url, headers=headers, json=body)\n                response.raise_for_status()\n\n                # Parse the response\n                response_data = response.json()\n                \n                # Log the full response for debugging\n                self.log(f\"API Response: {response_data}\")\n\n                # Extract the content from the response\n                if response_data.get(\"success\") and \"data\" in response_data:\n                    content = response_data[\"data\"].get(\"content\", \"\")\n                    \n                    # Set status for UI feedback\n                    self.status = \"Response received successfully\"\n\n                    # Return just the content string\n                    return Message(text=content)\n                else:\n                    error_message = \"Invalid response format from HyperSales Agent API\"\n                    self.status = error_message\n                    return Message(text=f\"Error: {error_message}\")\n\n        except httpx.HTTPStatusError as e:\n            error_message = f\"HTTP error occurred: {e.response.status_code} - {e.response.text}\"\n            self.status = error_message\n            self.log(error_message)\n            return Message(text=error_message)\n        except httpx.TimeoutException as e:\n            error_message = f\"Request timeout: {e!s}\"\n            self.status = error_message\n            self.log(error_message)\n            return Message(text=error_message)\n        except httpx.RequestError as e:\n            error_message = f\"Request error occurred: {e!s}\"\n            self.status = error_message\n            self.log(error_message)\n            return Message(text=error_message)\n        except Exception as e:\n            error_message = f\"Error calling HyperSales Agent API: {e!s}\"\n            self.status = error_message\n            self.log(error_message)\n            return Message(text=error_message)\n"
+            },
+            "question": {
+              "_input_type": "MessageTextInput",
+              "advanced": false,
+              "display_name": "Question",
+              "dynamic": false,
+              "info": "The question to ask the HyperSales agent.",
+              "input_types": [
+                "Message"
+              ],
+              "list": false,
+              "list_add_label": "Add More",
+              "load_from_db": false,
+              "name": "question",
+              "override_skip": false,
+              "placeholder": "",
+              "required": false,
+              "show": true,
+              "title_case": false,
+              "tool_mode": true,
+              "trace_as_input": true,
+              "trace_as_metadata": true,
+              "track_in_telemetry": false,
+              "type": "str",
+              "value": ""
+            }
+          },
+          "tool_mode": false
+        }
+      }
+    ],
+    [
+      "HyperAI_Tools",
+      {
+        "APITool": {
+          "base_classes": [
+            "Data",
+            "Tool"
+          ],
+          "beta": false,
+          "conditional_paths": [],
+          "custom_fields": {},
+          "description": "Make HTTP requests to external APIs with customizable headers and authentication.",
+          "display_name": "API Tool",
+          "documentation": "https://docs.langflow.org/components-custom-components",
+          "edited": false,
+          "field_order": [
+            "url",
+            "method",
+            "body",
+            "bearer_token",
+            "additional_headers"
+          ],
+          "frozen": false,
+          "icon": "Globe",
+          "legacy": false,
+          "metadata": {
+            "code_hash": "5f80b0f9c05e",
+            "dependencies": {
+              "dependencies": [
+                {
+                  "name": "httpx",
+                  "version": "0.28.1"
+                },
+                {
+                  "name": "pydantic",
+                  "version": "2.11.10"
+                },
+                {
+                  "name": "lfx",
+                  "version": null
+                },
+                {
+                  "name": "langchain",
+                  "version": "0.3.27"
+                }
+              ],
+              "total_dependencies": 4
+            },
+            "module": "lfx.components.HyperAI_Tools.api_tool.APIToolComponent"
+          },
+          "minimized": false,
+          "output_types": [],
+          "outputs": [
+            {
+              "allows_loop": false,
+              "cache": true,
+              "display_name": "Data",
+              "group_outputs": false,
+              "method": "run_model",
+              "name": "api_run_model",
+              "selected": "Data",
+              "tool_mode": true,
+              "types": [
+                "Data"
+              ],
+              "value": "__UNDEFINED__"
+            },
+            {
+              "allows_loop": false,
+              "cache": true,
+              "display_name": "Tool",
+              "group_outputs": false,
+              "method": "build_tool",
+              "name": "api_build_tool",
+              "selected": "Tool",
+              "tool_mode": true,
+              "types": [
+                "Tool"
+              ],
+              "value": "__UNDEFINED__"
+            }
+          ],
+          "pinned": false,
+          "template": {
+            "_type": "Component",
+            "additional_headers": {
+              "_input_type": "MessageTextInput",
+              "advanced": true,
+              "display_name": "Additional Headers (JSON)",
+              "dynamic": false,
+              "info": "Optional additional headers as JSON object.",
+              "input_types": [
+                "Message"
+              ],
+              "list": false,
+              "list_add_label": "Add More",
+              "load_from_db": false,
+              "name": "additional_headers",
+              "override_skip": false,
+              "placeholder": "",
+              "required": false,
+              "show": true,
+              "title_case": false,
+              "tool_mode": false,
+              "trace_as_input": true,
+              "trace_as_metadata": true,
+              "track_in_telemetry": false,
+              "type": "str",
+              "value": ""
+            },
+            "bearer_token": {
+              "_input_type": "SecretStrInput",
+              "advanced": true,
+              "display_name": "Bearer Token",
+              "dynamic": false,
+              "info": "Optional Bearer token for authentication.",
+              "input_types": [],
+              "load_from_db": true,
+              "name": "bearer_token",
+              "override_skip": false,
+              "password": true,
+              "placeholder": "",
+              "required": false,
+              "show": true,
+              "title_case": false,
+              "track_in_telemetry": false,
+              "type": "str",
+              "value": ""
+            },
+            "body": {
+              "_input_type": "MultilineInput",
+              "advanced": true,
+              "ai_enabled": false,
+              "copy_field": false,
+              "display_name": "Request Body (JSON)",
+              "dynamic": false,
+              "info": "Optional JSON body for POST/PUT/PATCH requests.",
+              "input_types": [
+                "Message"
+              ],
+              "list": false,
+              "list_add_label": "Add More",
+              "load_from_db": false,
+              "multiline": true,
+              "name": "body",
+              "override_skip": false,
+              "password": false,
+              "placeholder": "",
+              "required": false,
+              "show": true,
+              "title_case": false,
+              "tool_mode": false,
+              "trace_as_input": true,
+              "trace_as_metadata": true,
+              "track_in_telemetry": false,
+              "type": "str",
+              "value": ""
+            },
+            "code": {
+              "advanced": true,
+              "dynamic": true,
+              "fileTypes": [],
+              "file_path": "",
+              "info": "",
+              "list": false,
+              "load_from_db": false,
+              "multiline": true,
+              "name": "code",
+              "password": false,
+              "placeholder": "",
+              "required": true,
+              "show": true,
+              "title_case": false,
+              "type": "code",
+              "value": "from typing import Any\n\nimport httpx\nfrom pydantic import BaseModel, Field\n\nfrom lfx.base.langchain_utilities.model import LCToolComponent\nfrom lfx.field_typing import Tool\nfrom lfx.io import DropdownInput, MessageTextInput, MultilineInput, SecretStrInput\nfrom lfx.schema.data import Data\n\n\nclass APIToolComponent(LCToolComponent):\n    display_name = \"API Tool\"\n    description = \"Make HTTP requests to external APIs with customizable headers and authentication.\"\n    documentation: str = \"https://docs.langflow.org/components-custom-components\"\n    icon = \"Globe\"\n    name = \"APITool\"\n\n    inputs = [\n        MessageTextInput(\n            name=\"url\",\n            display_name=\"API URL\",\n            info=\"The full URL of the API endpoint to call.\",\n            required=True,\n            tool_mode=True,\n        ),\n        DropdownInput(\n            name=\"method\",\n            display_name=\"HTTP Method\",\n            info=\"The HTTP method to use for the request.\",\n            options=[\"GET\", \"POST\", \"PUT\", \"PATCH\", \"DELETE\"],\n            value=\"GET\",\n        ),\n        MultilineInput(\n            name=\"body\",\n            display_name=\"Request Body (JSON)\",\n            info=\"Optional JSON body for POST/PUT/PATCH requests.\",\n            advanced=True,\n        ),\n        SecretStrInput(\n            name=\"bearer_token\",\n            display_name=\"Bearer Token\",\n            info=\"Optional Bearer token for authentication.\",\n            advanced=True,\n        ),\n        MessageTextInput(\n            name=\"additional_headers\",\n            display_name=\"Additional Headers (JSON)\",\n            info=\"Optional additional headers as JSON object.\",\n            advanced=True,\n        ),\n    ]\n\n    class APIToolSchema(BaseModel):\n        url: str = Field(..., description=\"The API endpoint URL to call.\")\n        method: str = Field(default=\"GET\", description=\"HTTP method (GET, POST, PUT, PATCH, DELETE).\")\n        body: str | None = Field(None, description=\"Optional JSON body for the request.\")\n\n    def run_model(self) -> list[Data]:\n        \"\"\"Execute the API call and return the response.\"\"\"\n        result = self._make_api_call(\n            url=self.url,\n            method=self.method,\n            body=self.body,\n            bearer_token=self.bearer_token,\n            additional_headers=self.additional_headers,\n        )\n        return [Data(data=result)]\n\n    def build_tool(self) -> Tool:\n        \"\"\"Build a LangChain structured tool from this component.\"\"\"\n        try:\n            from langchain.tools import StructuredTool\n        except ImportError as e:\n            msg = \"langchain is not available\"\n            raise ImportError(msg) from e\n\n        return StructuredTool.from_function(\n            name=\"api_tool\",\n            description=\"Make HTTP requests to external APIs. Provide the URL, HTTP method, and optional body.\",\n            func=self._tool_wrapper,\n            args_schema=self.APIToolSchema,\n        )\n\n    def _tool_wrapper(self, url: str, method: str = \"GET\", body: str | None = None) -> list[Data]:\n        \"\"\"Wrapper method for the tool.\"\"\"\n        result = self._make_api_call(\n            url=url,\n            method=method,\n            body=body,\n            bearer_token=self.bearer_token if hasattr(self, \"bearer_token\") else None,\n            additional_headers=self.additional_headers if hasattr(self, \"additional_headers\") else None,\n        )\n        return [Data(data=result)]\n\n    def _make_api_call(\n        self,\n        url: str,\n        method: str = \"GET\",\n        body: str | None = None,\n        bearer_token: str | None = None,\n        additional_headers: str | None = None,\n    ) -> dict[str, Any]:\n        \"\"\"Make the actual HTTP API call.\"\"\"\n        import json\n\n        # Prepare headers\n        headers = {\"Content-Type\": \"application/json\"}\n\n        # Add bearer token if provided\n        if bearer_token:\n            headers[\"Authorization\"] = f\"Bearer {bearer_token}\"\n\n        # Add additional headers if provided\n        if additional_headers:\n            try:\n                extra_headers = json.loads(additional_headers)\n                headers.update(extra_headers)\n            except json.JSONDecodeError:\n                return {\"error\": \"Invalid JSON in additional_headers\"}\n\n        # Prepare request body\n        json_body = None\n        if body and method.upper() in [\"POST\", \"PUT\", \"PATCH\"]:\n            try:\n                json_body = json.loads(body)\n            except json.JSONDecodeError:\n                return {\"error\": \"Invalid JSON in request body\"}\n\n        # Make the HTTP request\n        try:\n            with httpx.Client(timeout=30.0) as client:\n                response = client.request(\n                    method=method.upper(),\n                    url=url,\n                    json=json_body,\n                    headers=headers,\n                )\n                response.raise_for_status()\n\n                # Try to parse as JSON, fall back to text\n                try:\n                    return {\n                        \"status_code\": response.status_code,\n                        \"data\": response.json(),\n                        \"headers\": dict(response.headers),\n                    }\n                except json.JSONDecodeError:\n                    return {\n                        \"status_code\": response.status_code,\n                        \"data\": response.text,\n                        \"headers\": dict(response.headers),\n                    }\n\n        except httpx.HTTPStatusError as e:\n            return {\n                \"error\": f\"HTTP {e.response.status_code}: {e.response.text}\",\n                \"status_code\": e.response.status_code,\n            }\n        except httpx.RequestError as e:\n            return {\"error\": f\"Request failed: {e!s}\"}\n        except Exception as e:\n            return {\"error\": f\"Unexpected error: {e!s}\"}\n"
+            },
+            "method": {
+              "_input_type": "DropdownInput",
+              "advanced": false,
+              "combobox": false,
+              "dialog_inputs": {},
+              "display_name": "HTTP Method",
+              "dynamic": false,
+              "external_options": {},
+              "info": "The HTTP method to use for the request.",
+              "name": "method",
+              "options": [
+                "GET",
+                "POST",
+                "PUT",
+                "PATCH",
+                "DELETE"
+              ],
+              "options_metadata": [],
+              "override_skip": false,
+              "placeholder": "",
+              "required": false,
+              "show": true,
+              "title_case": false,
+              "toggle": false,
+              "tool_mode": false,
+              "trace_as_metadata": true,
+              "track_in_telemetry": true,
+              "type": "str",
+              "value": "GET"
+            },
+            "url": {
+              "_input_type": "MessageTextInput",
+              "advanced": false,
+              "display_name": "API URL",
+              "dynamic": false,
+              "info": "The full URL of the API endpoint to call.",
+              "input_types": [
+                "Message"
+              ],
+              "list": false,
+              "list_add_label": "Add More",
+              "load_from_db": false,
+              "name": "url",
+              "override_skip": false,
+              "placeholder": "",
+              "required": true,
+              "show": true,
+              "title_case": false,
+              "tool_mode": true,
+              "trace_as_input": true,
+              "trace_as_metadata": true,
+              "track_in_telemetry": false,
+              "type": "str",
+              "value": ""
+            }
+          },
+          "tool_mode": false
+        },
+        "GetLeaveRequestBalance": {
+          "base_classes": [
+            "Data",
+            "Tool"
+          ],
+          "beta": false,
+          "conditional_paths": [],
+          "custom_fields": {},
+          "description": "Retrieve the leave request balance for a given year from SharePoint.",
+          "display_name": "Get Leave Request Balance",
+          "documentation": "https://docs.langflow.org/components-custom-components",
+          "edited": false,
+          "field_order": [
+            "year"
+          ],
+          "frozen": false,
+          "icon": "Calendar",
+          "legacy": false,
+          "metadata": {
+            "code_hash": "70b7f7db8f3b",
+            "dependencies": {
+              "dependencies": [
+                {
+                  "name": "httpx",
+                  "version": "0.28.1"
+                },
+                {
+                  "name": "pydantic",
+                  "version": "2.11.10"
+                },
+                {
+                  "name": "lfx",
+                  "version": null
+                },
+                {
+                  "name": "langchain",
+                  "version": "0.3.27"
+                }
+              ],
+              "total_dependencies": 4
+            },
+            "module": "lfx.components.HyperAI_Tools.get_leave_request_balance.GetLeaveRequestBalanceComponent"
+          },
+          "minimized": false,
+          "output_types": [],
+          "outputs": [
+            {
+              "allows_loop": false,
+              "cache": true,
+              "display_name": "Data",
+              "group_outputs": false,
+              "method": "run_model",
+              "name": "api_run_model",
+              "selected": "Data",
+              "tool_mode": true,
+              "types": [
+                "Data"
+              ],
+              "value": "__UNDEFINED__"
+            },
+            {
+              "allows_loop": false,
+              "cache": true,
+              "display_name": "Tool",
+              "group_outputs": false,
+              "method": "build_tool",
+              "name": "api_build_tool",
+              "selected": "Tool",
+              "tool_mode": true,
+              "types": [
+                "Tool"
+              ],
+              "value": "__UNDEFINED__"
+            }
+          ],
+          "pinned": false,
+          "template": {
+            "_type": "Component",
+            "code": {
+              "advanced": true,
+              "dynamic": true,
+              "fileTypes": [],
+              "file_path": "",
+              "info": "",
+              "list": false,
+              "load_from_db": false,
+              "multiline": true,
+              "name": "code",
+              "password": false,
+              "placeholder": "",
+              "required": true,
+              "show": true,
+              "title_case": false,
+              "type": "code",
+              "value": "import os\nfrom typing import Any\n\nimport httpx\nfrom pydantic import BaseModel, Field\n\nfrom lfx.base.langchain_utilities.model import LCToolComponent\nfrom lfx.field_typing import Tool\nfrom lfx.io import IntInput\nfrom lfx.schema.data import Data\n\nAPI_URL = \"https://sharepoint-func.azurewebsites.net/api/GetLeaveBalance\"\nAPI_KEY = os.environ.get(\"SHAREPOINT_API_KEY\", \"\")\nDEFAULT_EMAIL = \"demoapp@1f1nd8.onmicrosoft.com\"\n\n\nclass GetLeaveRequestBalanceComponent(LCToolComponent):\n    display_name = \"Get Leave Request Balance\"\n    description = \"Retrieve the leave request balance for a given year from SharePoint.\"\n    documentation: str = \"https://docs.langflow.org/components-custom-components\"\n    icon = \"Calendar\"\n    name = \"GetLeaveRequestBalance\"\n\n    inputs = [\n        IntInput(\n            name=\"year\",\n            display_name=\"Year\",\n            info=\"The year to look up the leave request balance for.\",\n            required=True,\n            tool_mode=True,\n        ),\n    ]\n\n    class GetLeaveRequestBalanceSchema(BaseModel):\n        year: int = Field(..., description=\"The year to look up the leave request balance for.\")\n\n    def run_model(self) -> list[Data]:\n        result = self._get_leave_balance(year=self.year)\n        return [Data(data=result)]\n\n    def build_tool(self) -> Tool:\n        try:\n            from langchain.tools import StructuredTool\n        except ImportError as e:\n            msg = \"langchain is not available\"\n            raise ImportError(msg) from e\n\n        return StructuredTool.from_function(\n            name=\"get_leave_request_balance\",\n            description=\"Retrieve the leave request balance for a given year.\",\n            func=self._tool_wrapper,\n            args_schema=self.GetLeaveRequestBalanceSchema,\n        )\n\n    def _tool_wrapper(self, year: int) -> list[Data]:\n        result = self._get_leave_balance(year=year)\n        return [Data(data=result)]\n\n    def _get_leave_balance(self, year: int) -> dict[str, Any]:\n        headers = {\n            \"Content-Type\": \"application/json\",\n            \"x-functions-key\": API_KEY,\n        }\n        payload = {\n            \"Email\": DEFAULT_EMAIL,\n            \"Year\": year,\n        }\n\n        try:\n            with httpx.Client(timeout=30.0) as client:\n                response = client.post(API_URL, json=payload, headers=headers)\n                response.raise_for_status()\n\n                try:\n                    return {\n                        \"status_code\": response.status_code,\n                        \"data\": response.json(),\n                    }\n                except Exception:\n                    return {\n                        \"status_code\": response.status_code,\n                        \"data\": response.text,\n                    }\n\n        except httpx.HTTPStatusError as e:\n            return {\n                \"error\": f\"HTTP {e.response.status_code}: {e.response.text}\",\n                \"status_code\": e.response.status_code,\n            }\n        except httpx.RequestError as e:\n            return {\"error\": f\"Request failed: {e!s}\"}\n        except Exception as e:\n            return {\"error\": f\"Unexpected error: {e!s}\"}\n"
+            },
+            "year": {
+              "_input_type": "IntInput",
+              "advanced": false,
+              "display_name": "Year",
+              "dynamic": false,
+              "info": "The year to look up the leave request balance for.",
+              "list": false,
+              "list_add_label": "Add More",
+              "name": "year",
+              "override_skip": false,
+              "placeholder": "",
+              "required": true,
+              "show": true,
+              "title_case": false,
+              "tool_mode": true,
+              "trace_as_metadata": true,
+              "track_in_telemetry": true,
+              "type": "int",
+              "value": 0
+            }
+          },
+          "tool_mode": false
+        }
+      }
+    ],
+    [
       "Notion",
       {
         "AddContentToPage": {
@@ -72397,7 +73257,7 @@
               "dependencies": [
                 {
                   "name": "google",
-                  "version": "1.16.0"
+                  "version": "2.5.0"
                 },
                 {
                   "name": "lfx",
@@ -72545,7 +73405,7 @@
               "dependencies": [
                 {
                   "name": "google",
-                  "version": "1.16.0"
+                  "version": "2.5.0"
                 },
                 {
                   "name": "googleapiclient",
@@ -72706,7 +73566,7 @@
               "dependencies": [
                 {
                   "name": "google",
-                  "version": "1.16.0"
+                  "version": "2.5.0"
                 },
                 {
                   "name": "langchain_core",
@@ -72835,7 +73695,7 @@
               "dependencies": [
                 {
                   "name": "google",
-                  "version": "1.16.0"
+                  "version": "2.5.0"
                 },
                 {
                   "name": "langchain_google_community",
@@ -72964,7 +73824,7 @@
               "dependencies": [
                 {
                   "name": "google",
-                  "version": "1.16.0"
+                  "version": "2.5.0"
                 },
                 {
                   "name": "googleapiclient",
@@ -73254,7 +74114,7 @@
                 },
                 {
                   "name": "google",
-                  "version": "1.16.0"
+                  "version": "2.5.0"
                 },
                 {
                   "name": "langchain_google_genai",
@@ -73618,7 +74478,7 @@
               "dependencies": [
                 {
                   "name": "google",
-                  "version": "1.16.0"
+                  "version": "2.5.0"
                 },
                 {
                   "name": "google_auth_oauthlib",
@@ -111389,7 +112249,7 @@
                 },
                 {
                   "name": "google",
-                  "version": "1.16.0"
+                  "version": "2.5.0"
                 }
               ],
               "total_dependencies": 3
@@ -111773,7 +112633,7 @@
                 },
                 {
                   "name": "google",
-                  "version": "1.16.0"
+                  "version": "2.5.0"
                 }
               ],
               "total_dependencies": 3
@@ -112918,7 +113778,7 @@
                 },
                 {
                   "name": "vlmrun",
-                  "version": "0.1.35"
+                  "version": "0.5.4"
                 }
               ],
               "total_dependencies": 3
@@ -116028,9 +116888,9 @@
     ]
   ],
   "metadata": {
-    "num_components": 355,
-    "num_modules": 95
+    "num_components": 361,
+    "num_modules": 97
   },
-  "sha256": "bb11ddfc82b9283ee12d0b6d6b079f6e67429398fb06d364ddd615f6badeaf39",
+  "sha256": "68e49273368227f0b89e8417ab7b8ef92766abfee26033f2e36b12ab04f57db0",
   "version": "0.3.0"
 }

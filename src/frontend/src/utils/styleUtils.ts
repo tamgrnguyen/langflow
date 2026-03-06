@@ -229,6 +229,8 @@ export const SIDEBAR_CATEGORIES = [
     icon: "ArrowRightLeft",
   },
   { display_name: "Utilities", name: "utilities", icon: "Wand2" },
+  { display_name: "HyperAI Agents", name: "HyperAI_Agents", icon: "Bot" },
+  { display_name: "HyperAI Tools", name: "HyperAI_Tools", icon: "Hammer" },
   { display_name: "Prototypes", name: "prototypes", icon: "FlaskConical" },
   { display_name: "Tools", name: "tools", icon: "Hammer" },
   { display_name: "Agents", name: "agents", icon: "Bot" },
@@ -250,6 +252,7 @@ export const SIDEBAR_CATEGORIES = [
 ];
 
 export const SIDEBAR_BUNDLES = [
+  { display_name: "vLLM", name: "vllm", icon: "BrainCircuit" },
   { display_name: "AI/ML API", name: "aiml", icon: "AIML" },
   { display_name: "AgentQL", name: "agentql", icon: "AgentQL" },
   { display_name: "ALTK", name: "altk", icon: "Zap" },

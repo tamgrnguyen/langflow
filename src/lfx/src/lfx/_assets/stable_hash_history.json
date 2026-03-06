@@ -1773,5 +1773,40 @@
     "versions": {
       "0.3.0": "ec825c33caf6"
     }
+  },
+  "HyperBotAgent": {
+    "versions": {
+      "0.3.0": "a0259e744288"
+    }
+  },
+  "HyperHelpieAgent": {
+    "versions": {
+      "0.3.0": "d89247af5bdf"
+    }
+  },
+  "HyperLegalAgent": {
+    "versions": {
+      "0.3.0": "b93f470bf500"
+    }
+  },
+  "HyperSalesAgent": {
+    "versions": {
+      "0.3.0": "095c81dfa350"
+    }
+  },
+  "APITool": {
+    "versions": {
+      "0.3.0": "5f80b0f9c05e"
+    }
+  },
+  "GetLeaveRequestBalance": {
+    "versions": {
+      "0.3.0": "70b7f7db8f3b"
+    }
+  },
+  "HyperSearchAgent": {
+    "versions": {
+      "0.3.0": "e7373f7cd1bd"
+    }
   }
 }
